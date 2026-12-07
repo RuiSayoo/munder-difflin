@@ -1117,6 +1117,16 @@
         "recreatingTerminal": "正在重建终端",
         "switchingTo": "正在切换到 {{engine}}"
       }
+    },
+    "studio": {
+      "errand": {
+        "coffee": "续杯咖啡 ☕",
+        "vending": "吃点零食",
+        "parcel": "看看样品",
+        "window": "透透气",
+        "water": "给植物浇水",
+        "cooler": "喝口水"
+      }
     }
   },
   "error": {

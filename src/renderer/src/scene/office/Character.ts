@@ -4,13 +4,14 @@ import type { GirlFrames } from './sprites/girlFrames';
 import type { PlayAnim } from './sprites/sheetMath';
 import { FLOOR_BY_ID, type FloorId } from './studio/layout';
 import { STUDIO_PALETTE as P } from './studio/palette';
+import { CharacterFx, type FxState } from './studio/effects';
 import { ThoughtBubble } from './ThoughtBubble';
 import { colors } from '@/design/tokens';
 
 // One agent on the studio floor, seen from the side.
 //
 // Position is (floor, x): feet stand on the floor's walk line, so there is no y
-// to get wrong. The sprite is a SideSprite (named animations, mirrored for
+// to get wrong (except in the elevator, where the car says where the feet are). The sprite is a SideSprite (named animations, mirrored for
 // facing left). The scene decides WHAT the character does (OfficeFloor.tsx and
 // stateAnim.ts); this class knows how to walk along a floor, play an animation,
 // and carry the name tag, the thought cloud and the status glyph.
@@ -36,7 +37,7 @@ const NAME_TAG_PLATE_ALPHA = 0.82;
 /** Name tags sort above every figure and below the thought clouds (100000). */
 const NAME_TAG_Z = 50000;
 /** Figures sort above the desk screens (10) and live props. */
-const FIGURE_Z = 1000;
+export const FIGURE_Z = 1000;
 /** ThoughtBubble places its cloud 38 px over the anchor it is given, which was a
  *  32 px figure's feet; these figures are 44 px tall, so the anchor is lifted. */
 const BUBBLE_LIFT = FIGURE_H - 32;
@@ -62,6 +63,10 @@ export class Character {
   private px: number;
   private target: Spot | null = null;
   private onArrive: (() => void) | null = null;
+  /** While riding, the car floor's y (feet); null on a floor. */
+  private ridingY: (() => number) | null = null;
+  private readonly fx = new CharacterFx();
+  private readonly fxState: FxState = { facing: 'right', sparks: false, stars: false, cup: false, watering: false, lying: false };
 
   public isVisible = false;
   private fadeDirection: 'in' | 'out' | null = null;
@@ -114,6 +119,7 @@ export class Character {
 
     this.overlay = new Graphics();
     this.overlay.eventMode = 'none';
+    this.sprite.container.addChild(this.fx.g);
     this.place();
   }
 
@@ -123,8 +129,28 @@ export class Character {
 
   /** Feet position in world px. */
   getPixelPosition(): { x: number; y: number } {
-    return { x: this.px, y: FLOOR_BY_ID[this.floor].walkY };
+    return { x: this.px, y: this.feetY() };
   }
+
+  private feetY(): number {
+    return this.ridingY ? this.ridingY() : FLOOR_BY_ID[this.floor].walkY;
+  }
+
+  /** Ride the elevator: the feet follow `carY` until `stopRiding`. */
+  startRiding(carY: () => number): void {
+    this.target = null;
+    this.onArrive = null;
+    this.ridingY = carY;
+  }
+
+  /** Off the car onto `floor`, where it stands now. */
+  stopRiding(floor: FloorId): void {
+    this.ridingY = null;
+    this.floor = floor;
+    this.place();
+  }
+
+  isRiding(): boolean { return this.ridingY !== null; }
 
   getFacing(): Facing { return this.sprite.getFacing(); }
 
@@ -173,6 +199,20 @@ export class Character {
   play(anim: PlayAnim, opts?: PlayOptions): void {
     this.sprite.play(anim, opts);
   }
+
+  /** Play once (restarting it), then call `done`. */
+  playOnce(anim: PlayAnim, done?: () => void, reverse = false): void {
+    this.sprite.play(anim, { loop: false, restart: true, reverse, onComplete: done });
+  }
+
+  currentAnim(): PlayAnim { return this.sprite.current; }
+
+  /** Turn effects on or off (sparks at the desk, stars, cup in hand, watering can). */
+  setFx(fx: Partial<Pick<FxState, 'sparks' | 'stars' | 'cup' | 'watering'>>): void {
+    Object.assign(this.fxState, fx);
+  }
+
+  hasCup(): boolean { return this.fxState.cup; }
 
   /** Repaint from new frames without moving (an edited custom avatar). */
   setFrames(frames: GirlFrames): void {
@@ -295,6 +335,9 @@ export class Character {
     if (this.target) this.updateWalk(dt);
     this.place();
     this.updateStatusGlyph(dt);
+    this.fxState.facing = this.sprite.getFacing();
+    this.fxState.lying = this.sprite.current === 'dead' && !this.sprite.busy;
+    this.fx.update(dt, this.fxState);
   }
 
   private updateWalk(dt: number): void {
@@ -317,7 +360,7 @@ export class Character {
 
   /** Move the sprite, tag and cloud to the current position, on whole pixels. */
   private place(): void {
-    const y = FLOOR_BY_ID[this.floor].walkY;
+    const y = this.feetY();
     const x = Math.round(this.px);
     this.sprite.container.position.set(x, y);
     this.sprite.container.zIndex = FIGURE_Z + y;

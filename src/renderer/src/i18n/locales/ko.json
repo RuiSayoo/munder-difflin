@@ -1117,6 +1117,16 @@
         "recreatingTerminal": "터미널 다시 만드는 중",
         "switchingTo": "{{engine}}(으)로 전환 중"
       }
+    },
+    "studio": {
+      "errand": {
+        "coffee": "커피 리필 ☕",
+        "vending": "간식 타임",
+        "parcel": "샘플 확인 중",
+        "window": "바람 쐬기",
+        "water": "화분에 물 주기",
+        "cooler": "물 마시는 중"
+      }
     }
   },
   "error": {

@@ -1117,6 +1117,16 @@
         "recreatingTerminal": "يعيد إنشاء الطرفية",
         "switchingTo": "ينتقل إلى {{engine}}"
       }
+    },
+    "studio": {
+      "errand": {
+        "coffee": "إعادة ملء القهوة ☕",
+        "vending": "استراحة وجبة خفيفة",
+        "parcel": "تفقّد العيّنات",
+        "window": "هواء نقي",
+        "water": "سقي النبتة",
+        "cooler": "استراحة ماء"
+      }
     }
   },
   "error": {

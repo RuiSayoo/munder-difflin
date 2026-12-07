@@ -29,7 +29,10 @@ const OUTLINE = colors.ink[900];
 const HUMAN_COLOR = colors.accent.coral; // escalations to the human
 
 const FLY_HEIGHT = 22;       // px above the feet anchor the envelope rides at
-const ARC_LIFT = 38;         // peak of the travel arc (negative y)
+const ARC_LIFT = 38;         // peak of the travel arc (negative y), same floor
+// Between storeys the arc grows with the climb, so a note to another floor
+// visibly goes up and over the slab instead of cutting through it.
+const ARC_PER_PX = 0.35;
 const SPEED = 230;           // px/sec — duration derives from travel distance
 const MIN_DURATION = 0.8;
 const MAX_DURATION = 2.0;
@@ -49,6 +52,7 @@ export class MessageEnvelope {
   private sx: number; private sy: number;
   private ex: number; private ey: number;
   private duration: number;
+  private lift: number;
   private elapsed = 0;
   private bursting = false;
   private burstElapsed = 0;
@@ -65,6 +69,7 @@ export class MessageEnvelope {
     this.ex = end.x;   this.ey = end.y - FLY_HEIGHT;
     const dist = Math.hypot(this.ex - this.sx, this.ey - this.sy);
     this.duration = Math.min(MAX_DURATION, Math.max(MIN_DURATION, dist / SPEED));
+    this.lift = ARC_LIFT + Math.abs(this.ey - this.sy) * ARC_PER_PX;
 
     const fill = needsHuman ? HUMAN_COLOR : (ACT_COLOR[act] ?? colors.cream[200]);
 
@@ -105,17 +110,16 @@ export class MessageEnvelope {
       const e = easeInOut(t);
       // quadratic arc: lerp the endpoints, lift the midpoint
       const x = this.sx + (this.ex - this.sx) * e;
-      const lift = -ARC_LIFT * Math.sin(Math.PI * e);
+      const lift = -this.lift * Math.sin(Math.PI * e);
       const y = this.sy + (this.ey - this.sy) * e + lift;
       this.setPos(x, y);
 
-      // fade in at the start, out near the end; gentle bob rotation
+      // fade in at the start, out near the end (no rotation: whole pixels only)
       const fadeIn = Math.min(this.elapsed / FADE_IN, 1);
       const fadeOut = t > 1 - FADE_OUT / this.duration
         ? Math.max(0, (1 - t) / (FADE_OUT / this.duration))
         : 1;
       this.container.alpha = Math.min(fadeIn, fadeOut);
-      this.body.rotation = Math.sin(this.elapsed * 6) * 0.12;
 
       if (t >= 1) {
         this.bursting = true;

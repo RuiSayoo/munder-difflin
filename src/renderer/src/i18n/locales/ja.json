@@ -1117,6 +1117,16 @@
         "recreatingTerminal": "ターミナルを再作成中",
         "switchingTo": "{{engine}} に切り替え中"
       }
+    },
+    "studio": {
+      "errand": {
+        "coffee": "コーヒーおかわり ☕",
+        "vending": "おやつ休憩",
+        "parcel": "サンプルを確認中",
+        "window": "外の空気",
+        "water": "植物に水やり",
+        "cooler": "給水タイム"
+      }
     }
   },
   "error": {

@@ -1117,6 +1117,16 @@
         "recreatingTerminal": "terminal yeniden oluşturuluyor",
         "switchingTo": "{{engine}} motoruna geçiliyor"
       }
+    },
+    "studio": {
+      "errand": {
+        "coffee": "kahve tazeleme ☕",
+        "vending": "atıştırma molası",
+        "parcel": "numunelere bakıyorum",
+        "window": "temiz hava",
+        "water": "bitkiyi suluyorum",
+        "cooler": "su molası"
+      }
     }
   },
   "error": {

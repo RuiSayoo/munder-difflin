@@ -1117,6 +1117,16 @@
         "recreatingTerminal": "recreando la terminal",
         "switchingTo": "cambiando a {{engine}}"
       }
+    },
+    "studio": {
+      "errand": {
+        "coffee": "otro café ☕",
+        "vending": "pausa para picar",
+        "parcel": "revisando las muestras",
+        "window": "aire fresco",
+        "water": "regando la planta",
+        "cooler": "pausa para beber agua"
+      }
     }
   },
   "error": {
