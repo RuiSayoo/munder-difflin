@@ -11,7 +11,7 @@
 // Nothing here is destroyed with the scene.
 
 import { Rectangle, Texture } from 'pixi.js';
-import { ANIM_NAMES, CELL_H, CELL_W, COMPOSITE_ANIMS, HURT_FLASH_FROM, HURT_FLASH_TO, cellRect, frameGrid, headAnchorX, opaqueBox, resolveAnchor, type AnimName, type CompositeName, type PlayAnim, type Rect, type Rgba } from './sheetMath';
+import { ANIM_NAMES, CELL_H, CELL_W, COMPOSITE_ANIMS, HURT_FLASH_FROM, HURT_FLASH_TO, cellRect, frameGrid, headAnchorX, portraitCrop, PORTRAIT_CROP_H, PORTRAIT_CROP_W, resolveAnchor, type AnimName, type CompositeName, type PlayAnim, type Rect, type Rgba } from './sheetMath';
 import { applyMap, extractColours, validateMap } from './paletteSwap';
 import { BASE_GIRLS, hairColourOf, variantKey, variantMap, type GirlId, type VariantSpec } from './variants';
 import { girlInstalled, sheetUrl, warnIfPackMissing } from './craftpixAssets';
@@ -34,9 +34,8 @@ interface BaseSheets {
   placeholder: boolean;
 }
 
-/** Portrait crop: head and shoulders, PORTRAIT_CROP_W × PORTRAIT_CROP_H. */
-export const PORTRAIT_CROP_W = 32;
-export const PORTRAIT_CROP_H = 28;
+/** Portrait crop: head and shoulders, PORTRAIT_CROP_W × PORTRAIT_CROP_H (sheetMath). */
+export { PORTRAIT_CROP_W, PORTRAIT_CROP_H };
 
 const baseCache = new Map<string, Promise<BaseSheets>>();
 const variantCache = new Map<string, Promise<GirlFrames>>();
@@ -160,10 +159,7 @@ async function build(spec: VariantSpec, forcePlaceholder = false): Promise<GirlF
     }
     if (a === 'idle') {
       portraitCanvas = canvas;
-      const box = opaqueBox(recoloured, 0, grid.frameW);
-      const top = box ? box.y0 : grid.frameH - CELL_H;
-      const x = Math.max(0, Math.min(grid.frameW - PORTRAIT_CROP_W, anchors.idle - PORTRAIT_CROP_W / 2));
-      portraitRect = { x, y: Math.max(0, top - 1), w: PORTRAIT_CROP_W, h: PORTRAIT_CROP_H };
+      portraitRect = portraitCrop(recoloured, 0, grid.frameW) ?? portraitRect;
     }
   }
   for (const [name, refs] of Object.entries(COMPOSITE_ANIMS) as [CompositeName, typeof COMPOSITE_ANIMS[CompositeName]][]) {

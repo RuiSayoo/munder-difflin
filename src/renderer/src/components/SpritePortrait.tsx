@@ -1,10 +1,11 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
-import type { OfficeCharacterName } from '@/scene/office/castRoster';
-/* Size only. The PAINTER is loaded dynamically below, so portraitArt (hundreds
-   of lines of procedural sprite drawing) is fetched only when a portrait is
-   drawn. See castRoster.ts for why these two constants live there. */
-import { PORTRAIT_W, PORTRAIT_H } from '@/scene/office/castRoster';
-import { useSeason } from '@/design/season';
+/* Sizes and the roster only. The PAINTERS are loaded dynamically below (the
+   sprite frames pull in pixi; portraitArt is hundreds of lines of procedural
+   drawing), so they are fetched only when a portrait is drawn. See castRoster.ts
+   for why these constants live there. */
+import {
+  BUST_W, PORTRAIT_W, PORTRAIT_H, teamMemberOf, type OfficeCharacterName
+} from '@/scene/office/castRoster';
 import { avatarsVersion, subscribeAvatars } from '@/scene/office/avatarRegistry';
 
 const FRAME_W = PORTRAIT_W;
@@ -37,8 +38,10 @@ export interface SpritePortraitProps {
   background?: string;
 }
 
-/** An agent's identity tile: the static standing portrait, composed
- *  procedurally in portraitArt. */
+/** An agent's identity tile. A team member (or a pre-studio name, as the
+ *  member it stands for) shows a head-and-shoulders crop of her idle sprite
+ *  frame, in the same palette variant she wears on the floor; a custom avatar or
+ *  a preset shows its procedural bust (portraitArt), centred in the same box. */
 export function SpritePortrait({
   character,
   scale = 2,
@@ -46,8 +49,6 @@ export function SpritePortrait({
   background = 'transparent'
 }: SpritePortraitProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  // Halloween dresses the cast (costumes.ts), so a season change repaints.
-  const season = useSeason();
   const subNative = size !== undefined && size < FRAME_H;
   const paintScale = size === undefined ? scale : subNative ? SUB_NATIVE_SCALE : snapPortraitScale(size);
   // A `custom:<id>` character repaints when that avatar is edited or removed.
@@ -67,11 +68,31 @@ export function SpritePortrait({
       ctx.fillStyle = background;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
-    void import('@/scene/office/portraitArt')
-      .then(({ paintPortrait }) => { if (!cancelled) paintPortrait(ctx, character, paintScale); })
-      .catch(() => { /* chunk load race */ });
+    const member = teamMemberOf(character);
+    if (member) {
+      void import('@/scene/office/cast')
+        .then(({ getCastFrames }) => getCastFrames(member))
+        .then(({ portrait: { canvas: src, rect } }) => {
+          if (cancelled) return;
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(src, rect.x, rect.y, rect.w, rect.h, 0, 0,
+            Math.round(rect.w * paintScale), Math.round(rect.h * paintScale));
+        })
+        .catch(() => { /* chunk load race */ });
+    } else {
+      void import('@/scene/office/portraitArt')
+        .then(({ paintPortrait }) => {
+          if (cancelled) return;
+          // the bust is narrower than the box: centre it on a whole source pixel
+          ctx.save();
+          ctx.translate(Math.round(((PORTRAIT_W - BUST_W) / 2) * paintScale), 0);
+          paintPortrait(ctx, character, paintScale);
+          ctx.restore();
+        })
+        .catch(() => { /* chunk load race */ });
+    }
     return () => { cancelled = true; };
-  }, [character, paintScale, background, avatarsAt, season]);
+  }, [character, paintScale, background, avatarsAt]);
 
   // A fractional scale can land on a fractional pixel count; the canvas
   // attributes are integers either way, so round once and use the same number

@@ -9,9 +9,9 @@
  *
  * What reads it:
  *   - tokens.css keys its accents on `:root[data-cth-season='halloween']`;
- *   - portraitArt.ts dresses every character in a costume (costumes.ts);
- *   - HalloweenLayer.tsx draws the animated decorations;
- *   - the Classic floor draws its own props and bats (OfficeFloor).
+ *   - HalloweenLayer.tsx draws the animated decorations.
+ * The studio floor and the cast portraits do not: the costumes and the floor's
+ * seasonal props were retired with the studio reskin.
  *
  * The stored value is `config.seasonalTheme`. App.tsx mirrors it here, and the
  * localStorage key is only a boot cache so the first paint is already right.

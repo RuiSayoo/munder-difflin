@@ -1,21 +1,20 @@
-// Procedural sprites: the cast, custom avatars and presets, all from recipes.
+// Procedural busts: custom avatars, presets and the pre-studio cast, from recipes.
 //
 // Every sprite the app draws is composed here from an AvatarRecipe (see
 // src/shared/avatars.ts): skin → clothing → face → facial hair → hair → glasses
 // on an 18×28 bust, and the same head over a torso and legs on an 18×32 walking
-// figure. The fifteen Office characters are the fifteen recipes in CAST_RECIPES.
+// figure. The fifteen pre-studio characters are the fifteen recipes in
+// CAST_RECIPES (the logo and website tools still draw them).
 // A custom avatar (`custom:<id>`, looked up in avatarRegistry) and a preset
 // (`preset:<n>`, generated from a seed) go through exactly the same functions.
-// Both the static portraits in the UI and the in-scene walking sprites (cast.ts)
-// come out of this module; the LimeZu sheets have not drawn the cast since
-// 2026-08-20.
+// On the studio floor every character is a side-view sprite (sprites/); this
+// module paints the UI bust of custom avatars and presets, and the avatar
+// editor's previews. The Halloween costumes are gone with the studio reskin.
 //
 // BYTE FOR BYTE. The recipe grew for the sprite editor: face shape, eye style,
 // nose, eye and lip colour, two skins, four hair styles and fourteen garments.
 // Every original option is drawn at its original pixels, in its original
-// order, so the cast renders identically to v0.4.8. test/avatar-recipes.test.cjs
-// holds the hashes; touch a drawing function and that test says whether the
-// cast moved.
+// order, so the cast renders identically to v0.4.8.
 //
 // PIXEL BUDGET, for anyone adding an option. Head skin is x4..13, y4..16; eyes
 // sit on row 9 (two pixels each), brows on rows 6..8, the nose at (8,11),(8,12),
@@ -23,8 +22,8 @@
 // 18..24 on the scene figure, one row apart, so a garment is written once with
 // a `T` offset and its details stay inside x5..12, rows T..T+6.
 
-import type { OfficeCharacterName, BuiltinCharacterName } from './castRoster';
-import { PORTRAIT_W, PORTRAIT_H } from './castRoster';
+import type { OfficeCharacterName, LegacyCharacterName } from './castRoster';
+import { BUST_W, BUST_H } from './castRoster';
 import {
   type AvatarRecipe,
   type RGB,
@@ -42,11 +41,10 @@ import {
   recipeKey
 } from '@shared/avatars';
 import { getCustomAvatar } from './avatarRegistry';
-import { CAST_COSTUMES, costumeForRecipe, costumeRecipe, paintCostume, type Costume, type Px } from './costumes';
 
-// Re-exported from castRoster so nothing that only needs the SIZE has to pull
-// this module in. See castRoster.ts.
-export { PORTRAIT_W, PORTRAIT_H } from './castRoster';
+// The bust size, under the names this module's callers (the logo and website
+// tools) have always used. The UI's portrait BOX is castRoster's PORTRAIT_W/H.
+export { BUST_W as PORTRAIT_W, BUST_H as PORTRAIT_H } from './castRoster';
 // In-scene walking sprite: same width + upper body as the portrait, taller to add legs.
 export const SCENE_W = 18;
 export const SCENE_H = 32;
@@ -57,7 +55,7 @@ type Buf = Uint8ClampedArray;
 
 // Current canvas dims — set per compose() so the same drawing primitives serve
 // both the 18×28 portrait and the 18×32 scene sprite. (Rendering is synchronous.)
-let CUR_W = PORTRAIT_W, CUR_H = PORTRAIT_H;
+let CUR_W = BUST_W, CUR_H = BUST_H;
 
 const clamp = (v: number) => (v < 0 ? 0 : v > 255 ? 255 : Math.round(v));
 function shades(rgb: RGB, dl = 1.22, dd = 0.68): [RGB, RGB, RGB] {
@@ -752,8 +750,8 @@ function outlinePass(buf: Buf): void {
 
 // ─── the cast ────────────────────────────────────────────────────────────────
 /** The fifteen shipped recipes, in their original short form (migrateRecipe
- *  fills the rest at draw time). Exhaustive over BuiltinCharacterName. */
-export const CAST_RECIPES: Readonly<Record<BuiltinCharacterName, AvatarRecipe>> = {
+ *  fills the rest at draw time). Exhaustive over LegacyCharacterName. */
+export const CAST_RECIPES: Readonly<Record<LegacyCharacterName, AvatarRecipe>> = {
   michael:  { skin: 'light', hairc: [58, 42, 28],   hair: 'styleShort',  hairargs: { part: 'L' }, cloth: 'suit', c1: [58, 63, 74], tie: [170, 58, 58], brow: 'flat', mouth: 'smile' },
   jim:      { skin: 'light', hairc: [92, 60, 34],   hair: 'styleFloppy', cloth: 'dressshirt', c1: [172, 196, 224], tie: [120, 130, 150], brow: 'flat', mouth: 'smile' },
   pam:      { skin: 'light', hairc: [120, 76, 42],  hair: 'styleFrame',  hairargs: { length: 18, vol: 2 }, cloth: 'cardigan', c1: [236, 174, 192], c2: [244, 242, 238], brow: 'soft', mouth: 'smile', blush: true, lashes: true },
@@ -804,10 +802,9 @@ function defaultPants(r: AvatarRecipe): RGB {
 }
 
 /** Portrait bust: shoulders-height clothing + front head group. `r` is migrated. */
-function compose(r: AvatarRecipe, costume: Costume | null = null): Buf {
-  CUR_W = PORTRAIT_W; CUR_H = PORTRAIT_H;
-  const buf = new Uint8ClampedArray(PORTRAIT_W * PORTRAIT_H * 4);
-  if (costume) r = migrateRecipe(costumeRecipe(r, costume));
+function compose(r: AvatarRecipe): Buf {
+  CUR_W = BUST_W; CUR_H = BUST_H;
+  const buf = new Uint8ClampedArray(BUST_W * BUST_H * 4);
   const c = garmentCtx(r);
   const art = GARMENT_ART[r.cloth];
   drawClothing(buf, r.cloth, r.c1, r.c2, r.tie, r.skin, c.heavy);
@@ -815,16 +812,14 @@ function compose(r: AvatarRecipe, costume: Costume | null = null): Buf {
   collarNeck(buf, r.skin);
   drawHeadGroup(buf, r);
   art?.over?.(buf, c, false);
-  if (costume) paintCostume(pxFor(buf), costume, { T: 19, scene: false, back: false, r });
   outlinePass(buf);
   return buf;
 }
 
 /** Full-body 18×32 scene sprite. `back=false` reuses the portrait's exact face. */
-function composeScene(r: AvatarRecipe, phase: number, back: boolean, costume: Costume | null = null): Buf {
+function composeScene(r: AvatarRecipe, phase: number, back: boolean): Buf {
   CUR_W = SCENE_W; CUR_H = SCENE_H;
   const buf = new Uint8ClampedArray(SCENE_W * SCENE_H * 4);
-  if (costume) r = migrateRecipe(costumeRecipe(r, costume));
   const c = garmentCtx(r);
   const art = GARMENT_ART[r.cloth];
   drawSceneTorso(buf, r, back);
@@ -834,7 +829,6 @@ function composeScene(r: AvatarRecipe, phase: number, back: boolean, costume: Co
   if (back) drawHeadBackAny(buf, r);
   else drawHeadGroup(buf, r);
   if (!back) art?.over?.(buf, c, true);
-  if (costume) paintCostume(pxFor(buf), costume, { T: 18, scene: true, back, r });
   outlinePass(buf);
   return buf;
 }
@@ -850,49 +844,14 @@ const sceneCache = new Map<string, SceneFrames>();
 
 export interface SceneFrames { front: Buf[]; back: Buf[]; }
 
-/** The pixel API costumes.ts draws through, bound to the canvas being composed. */
-function pxFor(buf: Buf): Px {
-  return {
-    w: CUR_W, h: CUR_H,
-    set: (x, y, c) => set(buf, x, y, c),
-    clear: (x, y) => clear(buf, x, y),
-    alpha: (x, y) => alphaAt(buf, x, y),
-    rgb: (x, y) => rgbAt(buf, x, y),
-  };
-}
-
-// ─── the season's costumes ───────────────────────────────────────────────────
-// Costumes are on while <html data-cth-season="halloween"> (design/season.ts
-// stamps it at boot). Read from the page, not imported, so the painter stays
-// free of React and a run with no page at all (node:test) always draws the
-// plain cast: the hashes in test/avatar-recipes.test.cjs hold with no setup.
-// A test that wants costumes calls setCostumeOverride(true).
-let costumeOverride: boolean | null = null;
-export function setCostumeOverride(on: boolean | null): void { costumeOverride = on; }
-export function costumesOn(): boolean {
-  if (costumeOverride !== null) return costumeOverride;
-  try { return (globalThis as { document?: Document }).document?.documentElement?.dataset?.cthSeason === 'halloween'; }
-  catch { return false; }
-}
-/** Which costume a recipe wears now, or null with the season off. Built-ins
- *  are matched by identity: resolveRecipe hands out CAST_RECIPES' own objects. */
-const CAST_NAME_OF = new Map<AvatarRecipe, string>(Object.entries(CAST_RECIPES).map(([n, r]) => [r, n]));
-export function costumeOf(recipe: AvatarRecipe): Costume | null {
-  if (!costumesOn()) return null;
-  const name = CAST_NAME_OF.get(recipe);
-  return (name && CAST_COSTUMES[name]) || costumeForRecipe(recipe);
-}
-const cacheKey = (m: AvatarRecipe, c: Costume | null) => (c ? `${recipeKey(m)}|costume:${c}` : recipeKey(m));
-
 /** The 18×28 bust for a recipe, RGBA. */
 export function portraitBufFor(recipe: AvatarRecipe): Buf {
-  const costume = costumeOf(recipe);
   const m = migrateRecipe(recipe);
-  const k = cacheKey(m, costume);
+  const k = recipeKey(m);
   let buf = bufCache.get(k);
   if (!buf) {
     if (bufCache.size >= CACHE_CAP) bufCache.clear();
-    buf = compose(m, costume);
+    buf = compose(m);
     bufCache.set(k, buf);
   }
   return buf;
@@ -905,15 +864,14 @@ export function portraitBuf(name: OfficeCharacterName | string): Buf {
 
 /** Walk-phase frames (stand, step-L, step-R) for a recipe, front + back. */
 export function sceneFrameBufsFor(recipe: AvatarRecipe): SceneFrames {
-  const costume = costumeOf(recipe);
   const m = migrateRecipe(recipe);
-  const k = cacheKey(m, costume);
+  const k = recipeKey(m);
   let frames = sceneCache.get(k);
   if (!frames) {
     if (sceneCache.size >= CACHE_CAP) sceneCache.clear();
     frames = {
-      front: [0, 1, 2].map((ph) => composeScene(m, ph, false, costume)),
-      back: [0, 1, 2].map((ph) => composeScene(m, ph, true, costume)),
+      front: [0, 1, 2].map((ph) => composeScene(m, ph, false)),
+      back: [0, 1, 2].map((ph) => composeScene(m, ph, true)),
     };
     sceneCache.set(k, frames);
   }
@@ -941,12 +899,12 @@ function blit(ctx: CanvasRenderingContext2D, buf: Buf, w: number, h: number, sca
 
 /** Paint a character's procedural portrait onto `ctx`, nearest-neighbor at `scale`. */
 export function paintPortrait(ctx: CanvasRenderingContext2D, name: OfficeCharacterName, scale = 2): void {
-  blit(ctx, portraitBuf(name), PORTRAIT_W, PORTRAIT_H, scale);
+  blit(ctx, portraitBuf(name), BUST_W, BUST_H, scale);
 }
 
 /** Paint the portrait of a recipe that has no name yet: the editor's preview and option tiles. */
 export function paintRecipe(ctx: CanvasRenderingContext2D, recipe: AvatarRecipe, scale = 2): void {
-  blit(ctx, portraitBufFor(recipe), PORTRAIT_W, PORTRAIT_H, scale);
+  blit(ctx, portraitBufFor(recipe), BUST_W, BUST_H, scale);
 }
 
 /** Paint one walking frame of a recipe: `phase` 0 stand, 1 step left, 2 step right. */

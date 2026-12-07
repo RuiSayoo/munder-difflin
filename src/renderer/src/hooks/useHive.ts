@@ -39,7 +39,7 @@ import { TURN_END_READING_MS, compactAwaited, decideContextTrigger } from '../..
 import { canDeliverToAgent, canSendNowMidTurn, deliverWithAcknowledgement, promptSeenSince, STUCK_MAX_AUTO_PRESSES, checkPrecondition, FORCE_COMPACT_CARRY_ON, forceCompactDue, statusAfterDelivery, statusWhenBreakerClears, stuckHeadAction, stuckHeadsReleasedBy } from './queueDelivery';
 import { forgetExitedTerminals } from '../../../shared/openQuestion';
 import { openQuestions } from '@/store/openQuestions';
-import { OFFICE_CAST, DEFAULT_CHARACTER } from '@/scene/office/castRoster';
+import { OFFICE_CAST, DEFAULT_CHARACTER, teamMemberOf } from '@/scene/office/castRoster';
 import { terminalWorkOrderPrompt } from '../../../shared/terminalWorkOrder';
 
 const GOD_ID = 'god';
@@ -554,7 +554,7 @@ export function useHive(config: HarnessConfig | null): void {
       const god: Agent = {
         id: GOD_ID,
         name: godName,
-        character: 'michael',
+        character: 'manager',
         accent: 'lemon',
         description: 'Runs the office, sorts requests, and asks you only about critical calls.',
         project: 'hive',
@@ -1475,8 +1475,9 @@ export function useHive(config: HarnessConfig | null): void {
       // express: an agent named something else that should still look like a
       // particular character. Unknown values fall through to the inference rather
       // than breaking the card.
+      // A pre-studio name ("meredith") lands on the team member it stands for.
       const castMember = (q?: string) =>
-        q ? OFFICE_CAST.find((m) => m.name === q || m.displayName.toLowerCase() === q)?.name : undefined;
+        q ? OFFICE_CAST.find((m) => m.name === q || m.displayName.toLowerCase() === q)?.name ?? teamMemberOf(q) ?? undefined : undefined;
       const character =
         castMember(rec.character?.trim().toLowerCase()) ??
         castMember((rec.name || rec.id).toLowerCase()) ??

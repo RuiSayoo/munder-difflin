@@ -8,7 +8,7 @@ import { CodexFolderCard, useCodexCard, type CodexStartAnswer } from './CodexFol
 import { Icon } from './Icon';
 import { ProviderLogo } from './ProviderLogo';
 import { useStore, type Agent } from '@/store/store';
-import { OFFICE_CAST, DEFAULT_CHARACTER, type OfficeCharacterName } from '@/scene/office/castRoster';
+import { OFFICE_CAST, DEFAULT_CHARACTER, teamMemberOf, type OfficeCharacterName } from '@/scene/office/castRoster';
 import { type AccentColorName } from '@/design/tokens';
 import type { HireManifest } from '@shared/hire';
 import { hireQueueProgress } from '@shared/hireQueue';
@@ -182,8 +182,10 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
   const pendingHire = hireQueue.pending[0];
   const reviewProgress = hireQueueProgress(hireQueue);
 
+  // A manifest from before the studio (character "dwight") hires the team
+  // member that name stands for (castRoster LEGACY_ALIASES).
   const knownCharacter = (c?: string): OfficeCharacterName =>
-    (OFFICE_CAST.some(m => m.name === c) ? (c as OfficeCharacterName) : DEFAULT_CHARACTER);
+    (c ? teamMemberOf(c) : null) ?? DEFAULT_CHARACTER;
   const knownAccent = (a?: string): AccentColorName =>
     (ACCENTS.includes(a as AccentColorName) ? (a as AccentColorName) : 'sky');
   /** The cast member a typed name refers to, if any.
@@ -200,7 +202,7 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
     const q = n.trim().toLowerCase();
     if (!q) return null;
     const hit = OFFICE_CAST.find(c => c.displayName.toLowerCase() === q || c.name === q);
-    return hit ? hit.name : null;
+    return hit ? hit.name : teamMemberOf(q);
   };
   /** The locally-built spawn command for a manifest: provider preset + model
    *  from the LOCAL config builder, with the manifest's validated flags

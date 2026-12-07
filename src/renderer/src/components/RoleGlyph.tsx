@@ -39,6 +39,16 @@ export function GlyphSprite() {
  * missing glyph. That is a roster gap, not a design gap.
  */
 const ROLE_BY_CHARACTER: Partial<Record<OfficeCharacterName, RoleGlyphName>> = {
+  // the studio team
+  manager:    'orchestrator',
+  scout:      'growth',
+  writer:     'design',
+  swapper:    'community',
+  editor:     'design',
+  compliance: 'unassigned',
+  publisher:  'correspondence',
+  analyst:    'metrics',
+  // the pre-studio cast, as saved agents may still be drawn
   michael: 'orchestrator',
   kevin:   'engineering',
   pam:     'design',

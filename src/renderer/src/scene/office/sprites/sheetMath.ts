@@ -147,6 +147,37 @@ export function headAnchorX(img: Rgba, frame: number, frameW: number): number | 
   return Math.floor((a + b) / 2);
 }
 
+/** Portrait size (source px): head and shoulders out of idle frame 0. */
+export const PORTRAIT_CROP_W = 24;
+export const PORTRAIT_CROP_H = 28;
+/** Rows of the portrait that count as "the head" when centring it. */
+const PORTRAIT_HEAD_ROWS = 20;
+
+/**
+ * The portrait crop of a frame, in sheet px: PORTRAIT_CROP_W × PORTRAIT_CROP_H
+ * from one row above the top of the hair, centred on the widest part of the head
+ * (hair included, which hangs wider than the crown) and kept inside the frame.
+ * Null for an empty frame.
+ */
+export function portraitCrop(img: Rgba, frame: number, frameW: number): Rect | null {
+  const box = opaqueBox(img, frame, frameW);
+  if (!box) return null;
+  const ox = frame * frameW;
+  let a = Infinity, b = -1;
+  const last = Math.min(box.y1, box.y0 + PORTRAIT_HEAD_ROWS - 1);
+  for (let y = box.y0; y <= last; y++) {
+    for (let x = box.x0; x <= box.x1; x++) {
+      if (alphaAt(img, ox + x, y) === 0) continue;
+      if (x < a) a = x;
+      if (x > b) b = x;
+    }
+  }
+  const cx = Math.floor((a + b + 1) / 2);
+  const x = Math.max(0, Math.min(frameW - PORTRAIT_CROP_W, cx - PORTRAIT_CROP_W / 2));
+  const y = Math.max(0, Math.min(img.height - PORTRAIT_CROP_H, box.y0 - 1));
+  return { x: ox + x, y, w: PORTRAIT_CROP_W, h: PORTRAIT_CROP_H };
+}
+
 /** Size of the cell every frame is cropped to. It covers the union of every
  *  frame of every sheet in the pack (the widest is Hurt at ~60 px and the
  *  lying Dead frame, the tallest Hurt at 55 px), and it is symmetric around

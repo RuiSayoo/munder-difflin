@@ -2,15 +2,17 @@
 //
 // On the floor every character is one of the three CraftPix schoolgirls in a
 // palette variant (sprites/variants.ts). A studio role ('scout', 'editor', …)
-// wears its own variant; anything else (a custom avatar, a preset, a name from
-// before the studio) is a recolour of a base girl picked by a hash of its name,
-// with the recipe's hair colour and main clothing colour (customVariant).
-// Cards and the picker still paint the procedural portrait (paintCastPortrait).
+// wears its own variant, and so does a name from before the studio ('dwight'),
+// as the member castRoster's LEGACY_ALIASES says it stands for. Anything else (a
+// custom avatar, a preset) is a recolour of a base girl picked by a hash of its
+// name, with the recipe's hair colour and main clothing colour (customVariant).
+// Portraits: SpritePortrait crops a team member's idle frame (GirlFrames.portrait)
+// and paints the procedural bust (paintCastPortrait) for everyone else.
 
 import { rgbToHex } from '@shared/avatars';
 import { paintPortrait, resolveRecipe } from './portraitArt';
 import { framesForVariant, type GirlFrames } from './sprites/girlFrames';
-import { ROLE_VARIANTS, TEAM_IDS, customVariant, type TeamId, type VariantSpec } from './sprites/variants';
+import { ROLE_VARIANTS, customVariant, type TeamId, type VariantSpec } from './sprites/variants';
 
 import {
   OFFICE_CAST,
@@ -18,6 +20,7 @@ import {
   DEFAULT_CHARACTER,
   castMemberFor,
   hexToNumber,
+  teamMemberOf,
   type OfficeCharacterName,
   type CastMember
 } from './castRoster';
@@ -26,9 +29,10 @@ import {
 export { OFFICE_CAST, CAST_BY_NAME, DEFAULT_CHARACTER, castMemberFor, hexToNumber };
 export type { OfficeCharacterName, CastMember };
 
-/** The studio role a character name stands for, or null when it has none. */
+/** The studio role a character name stands for (a team id, or a pre-studio
+ *  name through its alias), or null when it has none. */
 export function roleOfCharacter(name: string): TeamId | null {
-  return (TEAM_IDS as readonly string[]).includes(name) ? (name as TeamId) : null;
+  return teamMemberOf(name);
 }
 
 /** The palette variant a character wears on the floor. */

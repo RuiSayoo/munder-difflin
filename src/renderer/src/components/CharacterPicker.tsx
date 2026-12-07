@@ -2,7 +2,7 @@ import { useState, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SpritePortrait } from './SpritePortrait';
 import { useStore } from '@/store/store';
-import { OFFICE_CAST, type OfficeCharacterName } from '@/scene/office/castRoster';
+import { OFFICE_CAST, PORTRAIT_H, PORTRAIT_W, teamMemberOf, type OfficeCharacterName } from '@/scene/office/castRoster';
 import type { AccentColorName } from '@/design/tokens';
 import { type CustomAvatar, PRESET_COUNT, customAvatarId, isPresetAvatarId, presetAvatarId } from '@shared/avatars';
 
@@ -20,7 +20,7 @@ export interface CharacterPickerProps {
 }
 
 /**
- * The character picker: the fifteen cast members, then the custom avatars in
+ * The character picker: the eight studio team members, then the custom avatars in
  * this install's config, then the generated presets. One component for Add
  * Agent and Edit Agent, so the two never drift again.
  */
@@ -39,7 +39,8 @@ export function CharacterPicker({ value, onPick, accent, scale = 2, avatars: ava
           <Tile
             key={c.name}
             {...tileProps}
-            active={value === c.name}
+            // a pre-studio name (jim, pam…) lights the member it stands for
+            active={teamMemberOf(value) === c.name}
             character={c.name}
             label={c.displayName}
             title={c.blurb}
@@ -126,7 +127,7 @@ interface TileProps {
 /** One selectable sprite. The markup and the tokens are the ones the two
  *  modals used for the cast, so the cast looks exactly as it did. */
 function Tile({ active, accent, scale, character, label, title, onClick }: TileProps) {
-  const boxW = Math.round(18 * scale) + 8, boxH = Math.round(28 * scale);
+  const boxW = Math.round(PORTRAIT_W * scale) + 8, boxH = Math.round(PORTRAIT_H * scale);
   return (
     <button
       type="button"
