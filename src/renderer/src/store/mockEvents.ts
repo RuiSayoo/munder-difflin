@@ -151,12 +151,13 @@ export function startMockLoop() {
   if (interval !== null) return;
   interval = window.setInterval(() => {
     const { agents } = useStore.getState();
-    // Only step mock agents (no ptyId). Real agents are driven by the pty parser.
-    for (const a of agents) if (!a.ptyId) stepAgent(a);
+    // Only step mock agents (no ptyId). Real agents are driven by the pty parser,
+    // studio demo members by their own script (studioDemo.ts).
+    for (const a of agents) if (!a.ptyId && !a.demo) stepAgent(a);
 
     const { agents: a2, updateAgent } = useStore.getState();
     for (const a of a2) {
-      if (a.ptyId) continue;
+      if (a.ptyId || a.demo) continue;
       if (a.status === 'thinking' && a.currentStation === 'desk' && Math.random() < 0.4) {
         updateAgent(a.id, {
           status: 'idle',
@@ -168,7 +169,7 @@ export function startMockLoop() {
       }
     }
 
-    maybeFlyMessage(a2.filter((a) => !a.ptyId).map((a) => a.id));
+    maybeFlyMessage(a2.filter((a) => !a.ptyId && !a.demo).map((a) => a.id));
   }, TICK_MS) as unknown as number;
 }
 

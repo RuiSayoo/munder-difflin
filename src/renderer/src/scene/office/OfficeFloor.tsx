@@ -367,13 +367,15 @@ export function OfficeFloor() {
       charLayer.addChild(calG);
 
       // ─── Seating: every role has its station; the rest take hot desks ──────
-      // The manager station is the god's alone. A worker whose character is a
-      // studio role takes that role's station when it is free; anyone else (a
-      // custom avatar, a second agent of a role) takes a hot desk, then an
-      // overflow spot (no desk) once the desks run out.
+      // The manager station is the god's (with no god on the floor, as in the
+      // studio demo, a worker drawn as the manager may sit there). A worker
+      // whose character is a studio role takes that role's station when it is
+      // free; anyone else (a custom avatar, a second agent of a role) takes a
+      // hot desk, then an overflow spot (no desk) once the desks run out.
       const claimSeat = (agent: Agent): Seat => {
         const role = agent.isGod ? 'manager' : theme.cast.roleOf(agent.character);
-        const own = role && (agent.isGod || role !== 'manager')
+        const noGod = !useStore.getState().agents.some((a) => a.isGod);
+        const own = role && (agent.isGod || role !== 'manager' || noGod)
           ? STATIONS.find((s) => s.role === role && !stationClaims.has(s.id))
           : undefined;
         const station = own ?? STATIONS.find((s) => s.role === null && !stationClaims.has(s.id));

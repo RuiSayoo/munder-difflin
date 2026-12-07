@@ -1,14 +1,18 @@
-NOTE ON BUNDLED ART ASSETS
+NOTE ON ART ASSETS
 
-The MIT License in LICENSE applies to the SOURCE CODE of this project. It does
-NOT apply to the bundled pixel-art assets under src/renderer/src/assets/
-(tilesets and maps). Those are "Modern Interiors - RPG Tileset [16X16]" by
-LimeZu, licensed separately under the LimeZu Complete Version license, which
-permits editing and use in commercial and non-commercial projects and REQUIRES
-credit to LimeZu (https://limezu.itch.io/).
+The MIT License in LICENSE applies to the SOURCE CODE of this project,
+including the studio floor art: the building, its rooms and every prop are
+original pixel art drawn procedurally in code (src/renderer/src/scene/office/
+studio/), and the busts of custom avatars and presets are drawn procedurally in
+src/renderer/src/scene/office/portraitArt.ts. No tileset or map file is
+bundled.
 
-The Office cast sprites are not LimeZu art -- they are drawn procedurally in
-src/renderer/src/scene/office/portraitArt.ts and are covered by the MIT License
-like the rest of the source.
+The character sprites are NOT part of this repository and NOT covered by the
+MIT License. They are the "Free Tiny Schoolgirl Pixel Art Sprite Pack" by
+CraftPix (https://craftpix.net), licensed under the CraftPix licence
+(https://craftpix.net/file-licenses/), which permits commercial use and does
+not permit redistributing the files. Each developer downloads the pack from
+CraftPix into src/renderer/src/assets/vendor/craftpix-schoolgirls/, which is
+gitignored. Without it the app shows placeholder figures.
 
 See src/renderer/src/assets/ATTRIBUTION.md for details.

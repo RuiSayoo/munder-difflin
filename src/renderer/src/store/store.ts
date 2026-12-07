@@ -123,6 +123,9 @@ export interface Agent {
   /** An agent an old sync brought that has not run here: stopped until it is
    *  started. No new one is made; rows can still hold it. */
   neverStarted?: true;
+  /** A studio demo member (store/studioDemo.ts, dev only): never persisted to
+   *  localStorage or roster.json, never stepped by the mock loop. */
+  demo?: true;
 }
 
 export interface FeedEntry {
@@ -566,7 +569,8 @@ try {
 } catch { /* not a browser context (unit tests) */ }
 
 function slimAgents(agents: Agent[]): PersistedAgent[] {
-  return agents.map(({ recentAssistantText, recentTextTs, blockReason, contextTokens, contextLimit, seedPrompt, exit, ...rest }) => {
+  // Studio demo members live in this window only (store/studioDemo.ts).
+  return agents.filter((a) => !a.demo).map(({ recentAssistantText, recentTextTs, blockReason, contextTokens, contextLimit, seedPrompt, exit, ...rest }) => {
     void recentAssistantText; void recentTextTs; void blockReason; void contextTokens; void contextLimit; void seedPrompt; void exit;
     return rest;
   });
@@ -574,6 +578,8 @@ function slimAgents(agents: Agent[]): PersistedAgent[] {
 
 function persistAgents(agents: Agent[], selectedId: string | null): void {
   const slim = slimAgents(agents);
+  // a demo member selected is nobody selected, as far as the next launch knows
+  if (selectedId && agents.find((a) => a.id === selectedId)?.demo) selectedId = null;
   try {
     window.localStorage.setItem(LS_AGENTS, JSON.stringify(slim));
     window.localStorage.setItem(LS_SELECTED, selectedId ?? '');
@@ -670,7 +676,7 @@ function persistRestorable(restorable: Agent[]): void {
   // Keeps contextTokens/contextLimit, unlike the other two: a restorable entry
   // is a spawn recipe for a session that has not been re-entered yet, so its
   // last known context size is still meaningful.
-  const slim: PersistedAgent[] = restorable.map(({ recentAssistantText, recentTextTs, blockReason, seedPrompt, exit, ...rest }) => {
+  const slim: PersistedAgent[] = restorable.filter((a) => !a.demo).map(({ recentAssistantText, recentTextTs, blockReason, seedPrompt, exit, ...rest }) => {
     void recentAssistantText; void recentTextTs; void blockReason; void seedPrompt; void exit;
     return rest;
   });

@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useState, lazy, Suspense, type CSSPropertie
 import { useTranslation } from 'react-i18next';
 import { useStore, selectedAgent } from '@/store/store';
 import { startMockLoop, stopMockLoop } from '@/store/mockEvents';
+import { STUDIO_DEMO, startStudioDemo, stopStudioDemo } from '@/store/studioDemo';
 import type { HarnessConfig } from '@/store/config';
 import { shouldAutoOpenHive } from '@shared/hivePicker';
 import { useHive } from '@/hooks/useHive';
@@ -335,8 +336,15 @@ export function App() {
   // only as an explicit showcase (VITE_CTH_DEMO=1 in dev) or on a genuinely
   // empty floor, and stop it the instant the first real PTY agent appears
   // (Michael always spawns, so in normal operation it effectively never runs).
+  //
+  // The studio demo (`npm run dev:demo`, dev builds only) replaces it: eight
+  // scripted team members, see store/studioDemo.ts.
   useEffect(() => {
     if (!config?.onboardingComplete) return;
+    if (STUDIO_DEMO) {
+      startStudioDemo();
+      return () => stopStudioDemo();
+    }
     const DEMO = import.meta.env.DEV && import.meta.env.VITE_CTH_DEMO === '1';
     const evaluate = () => {
       const hasLive = useStore.getState().agents.some((a) => a.ptyId);

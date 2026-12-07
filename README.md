@@ -132,7 +132,32 @@ The result is not signed, so macOS may ask you to right click it and choose **Op
 ask you to choose **More info**, then **Run anyway**. When a newer release is out, the app tells you;
 pull the new tag and run the same steps.
 
-Other scripts: `npm run typecheck`, `npm run build`, `npm run preview`.
+Other scripts: `npm run typecheck`, `npm run build`, `npm run preview`, and `npm run dev:demo` (below).
+
+### Sprite pack
+
+The studio floor is drawn in code, but its characters use the free **Tiny Schoolgirl** sprite pack
+by [CraftPix](https://craftpix.net). Its licence allows commercial use but not redistributing the
+files, so the pack is **not in this repository**, and each developer downloads it:
+
+1. Get the *Free Tiny Schoolgirl Pixel Art Sprite Pack* from [craftpix.net](https://craftpix.net)
+   (search "tiny schoolgirl"; it is a free download).
+2. Unzip it into `src/renderer/src/assets/vendor/craftpix-schoolgirls/`. Either layout works: the
+   `Schoolgirl_1`, `Schoolgirl_2` and `Schoolgirl_3` folders straight inside it, or inside the zip's
+   own top folder. The `__MACOSX` folder from the zip is ignored.
+3. Run `npm run dev` again. That folder is in `.gitignore`: never commit it, and never copy the
+   PNGs anywhere else in the repo.
+
+Without the pack everything still builds and runs: each character is a plain placeholder
+silhouette, and the console shows one warning that says where to put the pack. `npm run dist`
+bundles whatever is in the folder into your own build of the app.
+
+### Demo mode
+
+`npm run dev:demo` starts the app with eight mock team members and no real agents (no CLI is
+launched). Each one cycles through every state on a staggered loop: walking in, errands, working
+at her desk, the power move on a tool call, blocked, fainting and getting up again, riding the
+elevator, and sending envelopes. It only works in a development build (`import.meta.env.DEV`).
 
 ## Contributing
 
@@ -165,17 +190,17 @@ A paid edition with more, which is not open source, is at [munderdiffl.in](https
 
 ## License
 
-The **source code** is [MIT](./LICENSE). The bundled pixel art is **Modern Interiors - RPG Tileset
-[16X16]** by [LimeZu](https://limezu.itch.io/moderninteriors), used under its Complete Version
-licence, which **requires credit to LimeZu**; it is carved out of the MIT grant in
-[`LICENSE-ASSETS`](./LICENSE-ASSETS). The Office cast is drawn in code (`portraitArt.ts`), not LimeZu
-art. See [`ATTRIBUTION.md`](./src/renderer/src/assets/ATTRIBUTION.md).
+The **source code** is [MIT](./LICENSE). The studio floor and its props are original, procedural
+pixel art drawn in code, under the same licence. The character sprites are CraftPix's *Free Tiny
+Schoolgirl* pack (<https://craftpix.net>, [licence](https://craftpix.net/file-licenses/)). They are
+credited here, **not redistributed**: you download them yourself (see [Sprite pack](#sprite-pack)).
+See [`LICENSE-ASSETS`](./LICENSE-ASSETS) and [`ATTRIBUTION.md`](./src/renderer/src/assets/ATTRIBUTION.md).
 
 *Munder Difflin* is a parody and is not affiliated with NBC's *The Office* or Dunder Mifflin.
 
 ## Acknowledgements
 
-- [LimeZu](https://limezu.itch.io/) for the *Modern Interiors* tilesets.
-- [`shahar061/the-office`](https://github.com/shahar061/the-office) for the office tileset and map vendoring.
+- [CraftPix](https://craftpix.net) for the *Free Tiny Schoolgirl* character sprites.
+- [`shahar061/the-office`](https://github.com/shahar061/the-office) for the original office-floor scene this one grew from.
 - [Pixi.js](https://pixijs.com/), [xterm.js](https://xtermjs.org/), [node-pty](https://github.com/microsoft/node-pty), [electron-vite](https://electron-vite.org/) and [CodeMirror](https://codemirror.net/).
 - *The Office* (US), for Munder Difflin, Inc.
