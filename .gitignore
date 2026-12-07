@@ -35,3 +35,7 @@ docs/blog-preview-*/
 # Finder duplicate files, e.g. "spec 2.js", "sitemap 2.xml"
 *\ 2.*
 *\ [0-9].*
+
+# CraftPix "Free Tiny Schoolgirl" sprite pack — licensed for use, NOT for redistribution.
+# Download it yourself (see README "Sprite pack") and unzip it here; never commit these files.
+src/renderer/src/assets/vendor/craftpix-schoolgirls/
