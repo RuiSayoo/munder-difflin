@@ -1,26 +1,26 @@
-// How the office floor is framed in its pane: its art inside the map, the edge drawn
-// round the box (FloorEdge.tsx), and the fitted rect the canvas takes inside that edge.
+// How the office floor is framed in its pane: its art, the edge drawn round the box
+// (FloorEdge.tsx), and the fitted rect the canvas takes inside that edge.
 //
 // Pure: the floor (office/OfficeFloor.tsx) and the registry (office/themeRegistry.ts) read it.
+// The studio's size itself lives in studio/layout.ts; a test keeps the two in step.
 
 /**
- * The Office's art inside its map. office.tmj is 34×22 tiles of 16 px (544×352); its outer
- * wall (the white edge) leaves 4 px see through on the left, right and bottom, and is 12 px thick.
- * OFFICE_ART is the wall's outside, OFFICE_FLOOR its inside: what The Office shows inside the shared
- * edge (FloorEdge.tsx). Its camera fits OFFICE_FLOOR, and its canvas is only as big as that, so the
- * art's own wall never shows inside the drawn one.
+ * The studio (studio/layout.ts) is 32×21 tiles of 16 px: 512×336, and all of it is art, so the
+ * camera fits the whole studio and the canvas is exactly its shape (OFFICE_FLOOR). OFFICE_ART is
+ * that box plus a 12 px margin all round: it only sets the scale of the edge drawn round the pane
+ * (edgeUnit below), the proportion the old office's own outer wall used to give it.
  */
-export const OFFICE_ART = { x: 4, y: 0, w: 536, h: 348 } as const;
-export const OFFICE_FLOOR = { x: 16, y: 12, w: 512, h: 324 } as const;
+export const OFFICE_ART = { x: -12, y: -12, w: 536, h: 360 } as const;
+export const OFFICE_FLOOR = { x: 0, y: 0, w: 512, h: 336 } as const;
 
 /**
- * The Office's edge, drawn round its box (FloorEdge.tsx): a 2 px dark line, a 6 px white band and
- * a 2 px dark line, in The Office's map px, the same in both app themes. One of those map px is
- * `edgeUnit` CSS px: the scale The Office's whole wall would have, fitted in the box.
+ * The edge drawn round the floor's box (FloorEdge.tsx): a 2 px dark line, a 6 px white band and
+ * a 2 px dark line, in studio px, the same in both app themes. One of those px is `edgeUnit`
+ * CSS px: the scale OFFICE_ART would have, fitted in the box.
  */
 export const OFFICE_EDGE = { line: 2, band: 6, lineColour: '#302a28', bandColour: '#ffffff' } as const;
 
-/** One Office map pixel in CSS px, for a floor box `w`×`h`: the scale The Office's wall has in that box. */
+/** One studio pixel in CSS px, for a floor box `w`×`h`: the scale OFFICE_ART has in that box. */
 function edgeUnit(w: number, h: number): number {
   return w > 0 && h > 0 ? Math.min(w / OFFICE_ART.w, h / OFFICE_ART.h) : 0;
 }

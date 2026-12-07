@@ -3,8 +3,15 @@ import { timeScaledLerp } from './easing';
 
 // Simplified port of shahar061/the-office (office/engine/camera.ts).
 // Phase targeting is dropped (we have no project phases); kept: fit-to-screen,
-// map-edge clamping, smooth lerp, a manual focus(), and nudgeToward() used to
+// map-edge clamping, smooth pan, a manual focus(), and nudgeToward() used to
 // pan toward the selected agent.
+//
+// Pixel art (the studio): the zoom only ever takes values where one world pixel
+// is a whole number of DEVICE pixels (zoom × resolution is an integer), and the
+// world is placed on whole device pixels, so nearest-neighbour sampling never
+// lands between texels and nothing shimmers. Zoom changes snap; only the pan
+// eases. A view too small for even 1 device px per world px falls back to the
+// fractional fit (blurry beats invisible).
 
 // Authored as a fraction of the remaining distance per frame, at REF_HZ.
 const LERP_SPEED = 0.08;
@@ -14,6 +21,15 @@ const LERP_SPEED = 0.08;
 // capped the frame rate. Converting it to the equivalent per-second decay (below)
 // gives the same wall-clock easing at any rate.
 const REF_HZ = 60;
+/** Most device pixels per world pixel a focus may zoom to, in CSS-px terms. */
+const MAX_ZOOM = 4;
+
+/** The largest zoom ≤ `fit` at which zoom × resolution is a whole number; `fit` itself when that is below 1. */
+export function pixelPerfectZoom(fit: number, resolution: number): number {
+  const res = resolution > 0 ? resolution : 1;
+  const k = Math.floor(fit * res + 1e-6);
+  return k >= 1 ? k / res : fit;
+}
 
 export class Camera {
   private container: Container;
@@ -27,6 +43,7 @@ export class Camera {
   private viewHeight = 800;
   private mapWidth = 640;
   private mapHeight = 480;
+  private resolution = 1;
   // The part of the map that holds art; fitted and centred. The whole map unless setArt says less.
   private artX = 0;
   private artY = 0;
@@ -61,6 +78,12 @@ export class Camera {
     this.artH = Math.min(h, this.mapHeight - this.artY);
   }
 
+  /** The renderer's resolution (device px per CSS px): zoom snaps to its whole multiples. */
+  setResolution(resolution: number): void {
+    this.resolution = resolution > 0 ? resolution : 1;
+    if (!this.manualOverride) this.fitToScreen();
+  }
+
   setViewSize(width: number, height: number): void {
     this.viewWidth = width;
     this.viewHeight = height;
@@ -69,7 +92,7 @@ export class Camera {
 
   private getMinZoom(): number {
     if (this.viewWidth === 0 || this.viewHeight === 0) return 1;
-    return Math.min(this.viewWidth / this.artW, this.viewHeight / this.artH);
+    return pixelPerfectZoom(Math.min(this.viewWidth / this.artW, this.viewHeight / this.artH), this.resolution);
   }
 
   /** Fit the whole art to the viewport, centered. */
@@ -85,7 +108,8 @@ export class Camera {
     this.manualOverride = true;
     this.targetX = worldX;
     this.targetY = worldY;
-    this.targetZoom = Math.max(this.getMinZoom(), Math.min(4, zoom ?? this.currentZoom));
+    const want = Math.max(this.getMinZoom(), Math.min(MAX_ZOOM, zoom ?? this.currentZoom));
+    this.targetZoom = Math.max(this.getMinZoom(), pixelPerfectZoom(want, this.resolution));
   }
 
   /** A gentle, decaying pan toward a world point without taking manual control. */
@@ -98,7 +122,7 @@ export class Camera {
   }
 
   /** Be where the camera is going, at once: a paused floor draws one frame, and the 1.6 s ease of a new fit
-   *  would leave that frame half way, zoomed out on a dark field (Kevin, b6j). */
+   *  would leave that frame half way (Kevin, b6j). */
   snapToTarget(): void {
     this.currentX = this.targetX;
     this.currentY = this.targetY;
@@ -106,6 +130,11 @@ export class Camera {
     this.nudgeDuration = 0;
     this.nudgeOffsetX = 0;
     this.nudgeOffsetY = 0;
+  }
+
+  /** The zoom in use (world px → CSS px). */
+  get zoom(): number {
+    return this.currentZoom;
   }
 
   update(dt: number): void {
@@ -116,7 +145,8 @@ export class Camera {
     const k = timeScaledLerp(LERP_SPEED, dt, REF_HZ);
     this.currentX += (this.targetX - this.currentX) * k;
     this.currentY += (this.targetY - this.currentY) * k;
-    this.currentZoom += (this.targetZoom - this.currentZoom) * k;
+    // Zoom never eases: every in-between value would sample between texels.
+    this.currentZoom = this.targetZoom;
 
     if (this.nudgeDuration > 0) {
       this.nudgeElapsed += dt;
@@ -134,22 +164,25 @@ export class Camera {
       }
     }
 
-    this.container.scale.set(this.currentZoom);
-    this.container.x = this.viewWidth / 2 - this.currentX * this.currentZoom;
-    this.container.y = this.viewHeight / 2 - this.currentY * this.currentZoom;
-
     const z = this.currentZoom;
+    let x = this.viewWidth / 2 - this.currentX * z;
+    let y = this.viewHeight / 2 - this.currentY * z;
     const scaledW = this.artW * z;
     const scaledH = this.artH * z;
     if (scaledW <= this.viewWidth) {
-      this.container.x = (this.viewWidth - scaledW) / 2 - this.artX * z;
+      x = (this.viewWidth - scaledW) / 2 - this.artX * z;
     } else {
-      this.container.x = Math.min(-this.artX * z, Math.max(this.viewWidth - (this.artX + this.artW) * z, this.container.x));
+      x = Math.min(-this.artX * z, Math.max(this.viewWidth - (this.artX + this.artW) * z, x));
     }
     if (scaledH <= this.viewHeight) {
-      this.container.y = (this.viewHeight - scaledH) / 2 - this.artY * z;
+      y = (this.viewHeight - scaledH) / 2 - this.artY * z;
     } else {
-      this.container.y = Math.min(-this.artY * z, Math.max(this.viewHeight - (this.artY + this.artH) * z, this.container.y));
+      y = Math.min(-this.artY * z, Math.max(this.viewHeight - (this.artY + this.artH) * z, y));
     }
+    // Whole device pixels.
+    const r = this.resolution;
+    this.container.scale.set(z);
+    this.container.x = Math.round(x * r) / r;
+    this.container.y = Math.round(y * r) / r;
   }
 }
